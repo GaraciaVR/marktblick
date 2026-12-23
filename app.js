@@ -30,10 +30,10 @@
   function last(a) { return a[a.length - 1]; }
   function mean(a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; }
   function rate() { var q = P["EUR/USD"]; return q ? q.p : D.usd ? D.usd.v.eurusd : 0; }
-  function big(usd) {                       // große Dollarbeträge in der gewählten Währung
+  function big(usd, d) {                       // große Dollarbeträge in der gewählten Währung
     var v = cur === "usd" ? usd : rate() ? usd / rate() : 0;
     if (!v) return "…";
-    return v >= 1e12 ? num(v / 1e12, 2) + " Bio. " + SIGN[cur] : num(v / 1e9, 0) + " Mrd. " + SIGN[cur];
+    return v >= 1e12 ? num(v / 1e12, 2) + " Bio. " + SIGN[cur] : num(v / 1e9, d || 0) + " Mrd. " + SIGN[cur];
   }
   function getJSON(url, ok, bad) {
     var x = new XMLHttpRequest(); x.open("GET", url); x.timeout = 25000;
@@ -145,6 +145,19 @@
         ok(j.slice(-181).map(function (e) { var s = 0; for (var k in e.totalCirculatingUSD) s += +e.totalCirculatingUSD[k] || 0; return [e.date * 1000, s]; }));
       }, bad);
     } },
+    fut: { every: 10 * MIN, run: function (ok, bad) {       // Bitcoin-Terminmarkt an der Börse OKX
+      var O = "https://www.okx.com/api/v5/";
+      getJSON(O + "public/funding-rate?instId=BTC-USDT-SWAP", function (j) {
+        var f = j.data[0], v = { f: +f.fundingRate * 100, h: Math.round((f.nextFundingTime - f.fundingTime) / 36e5) || 8, oi: null, ls: null };
+        if (isNaN(v.f)) return bad();
+        getJSON(O + "rubik/stat/contracts/open-interest-volume?ccy=BTC&period=1D", function (k) {
+          v.oi = k.data.slice(0, 90).map(function (e) { return [+e[0], +e[1]]; }).reverse(); ratio();
+        }, ratio);
+        function ratio() {
+          getJSON(O + "rubik/stat/contracts/long-short-account-ratio?ccy=BTC&period=1D", function (k) { var r = +k.data[0][1]; if (r > 0) v.ls = r / (1 + r) * 100; ok(v); }, function () { ok(v); });
+        }
+      }, bad);
+    } },
     halv: { every: 120 * MIN, run: function (ok, bad) { getJSON("https://mempool.space/api/blocks/tip/height", function (h) { if (!(h > 0)) return bad(); ok(h); }, bad); } },
     news: { every: 20 * MIN, run: function (ok, bad) {
       var left = CFG.nachrichten.length, all = [];
@@ -210,6 +223,26 @@
   function altWord(v) { return v <= 25 ? "Bitcoin-Saison" : v >= 75 ? "Altcoin-Saison" : "Gemischt"; }
   function mayerWord(v) { return v < 0.8 ? "Niedrig" : v < 1.1 ? "Neutral" : v < 1.9 ? "Erhöht" : "Überhitzt"; }
   function mayer() { var b = P["BTC/USD"]; return D.cyc ? (b ? b.p : last(D.cyc.v.d)[1]) / last(D.cyc.v.ma)[1] : null; }
+  function futWord(v) { return v < -0.005 ? "Fallend erwartet" : v <= 0.015 ? "Neutral" : v <= 0.04 ? "Erhöht" : "Überhitzt"; }
+  function moodWord(v) { return v < 35 ? "Vorsichtig" : v <= 65 ? "Gemischt" : "Mutig"; }
+  function lim(v) { return Math.max(0, Math.min(100, v)); }
+  // Eigene Note aus vier gleich gewichteten Teilen, jeweils 0 (schlecht) bis 100 (gut)
+  function mood() {
+    if (!D.usd || !D.cyc || !D.fear || !D.liq) return null;
+    var u = D.usd.v.l.map(function (e) { return e[1]; }), s = D.liq.v, dev = (last(u) / mean(u.slice(-50)) - 1) * 100;
+    var tr = (mayer() - 1) * 100, fe = last(D.fear.v)[1], li = (last(s)[1] / s[Math.max(0, s.length - 31)][1] - 1) * 100;
+    var p = [["Trend", pct(tr, 0), lim(50 + tr / 30 * 50), "Bitcoin zum 200-Tage-Schnitt"], ["Dollar", pct(dev, 1), lim(50 - dev / 3 * 50), "Dollar-Index zum 50-Tage-Schnitt"],
+      ["Stimmung", String(fe), fe, "Angst und Gier"], ["Stablecoins", pct(li, 1), lim(50 + li / 2 * 50), "Stablecoins, 30 Tage"]];
+    return { v: Math.round(mean(p.map(function (e) { return e[2]; }))), p: p };
+  }
+  // Große Zahl verkleinern, bis die Zeile in die Kachel passt
+  function fit() {
+    [].forEach.call(document.querySelectorAll(".tile .row"), function (r) {
+      var b = r.firstChild, key = r.textContent + r.clientWidth; if (r.fitKey === key) return; r.fitKey = key;
+      b.style.fontSize = ""; var s = parseFloat(getComputedStyle(b).fontSize), min = s * 0.6;
+      while (r.scrollWidth > r.clientWidth && s > min) { s -= 2; b.style.fontSize = s + "px"; }
+    });
+  }
   function fill(share) { return "rgba(170,179,209," + share + ")"; }
   function age(id, k) {
     var d = D[k], s = "";
@@ -257,11 +290,23 @@
       text("liq-v", big(e).replace(/ (Mrd|Bio)\. .$/, "")); text("liq-r", (/Bio/.test(big(e)) ? "Billionen " : "Milliarden ") + SIGN[cur] + ", Veränderung in 30 Tagen"); sign("liq-c", (e / old - 1) * 100, 1);
       plot($("liq-g"), [{ d: s, c: "#7fe3b4", fill: fill(0.12) }]); age("liq", "liq");
     }
+    var o = mood();
+    if (o) { text("mood-v", String(o.v)); text("mood-w", moodWord(o.v)); mark("mood-m", o.v / 100); facts("mood-f", o.p.slice(0, 3).map(function (e) { return [e[0], e[1], e[2] < 35 ? "#ff8f83" : e[2] > 65 ? "#5fd6a0" : "#c9cfe6"]; })); }
+    if (D.fut) {
+      var x = D.fut.v, oi = x.oi, bar = $("fut-s"); bar.textContent = ""; age("fut", "fut");
+      text("fut-v", (x.f > 0 ? "+" : "") + num(x.f, 3) + "\u00a0%"); text("fut-w", futWord(x.f));
+      if (x.ls) {
+        [[x.ls, "#7fe3b4"], [100 - x.ls, "#ff8f83"]].forEach(function (e) { var i = document.createElement("span"); i.style.width = e[0] + "%"; i.style.background = e[1]; bar.appendChild(i); });
+        text("fut-l", "steigend " + num(x.ls, 0) + "\u00a0%"); text("fut-k", num(100 - x.ls, 0) + "\u00a0% fallend");
+      }
+      facts("fut-f", oi ? [["Offene Wetten", big(last(oi)[1], 1)], ["Seit 7 Tagen", pct((last(oi)[1] / oi[Math.max(0, oi.length - 8)][1] - 1) * 100, 1)]] : []);
+    }
     BAR.forEach(function (x) {
       var p = P[x.k + "/" + k]; if (!p) return;
       var t = money(p.p); x.d.className = p.c >= 0 ? "up" : "dn"; if (x.v.textContent !== t) x.v.textContent = t;
       x.c.textContent = pct(p.c, 1); x.c.className = p.c >= 0 ? "pos" : "neg";
     });
+    fit();
   }
   function halving() { return (210000 - D.halv.v % 210000) * 10 / 1440 - (Date.now() - D.halv.t) / DAY; }
   var BAR = CFG.leiste.map(function (c) { return { n: c.name, k: c.kraken }; });
@@ -291,6 +336,23 @@
     btc: ["Bitcoin in den letzten 7 Tagen", function () {
       if (D.week) chart([{ d: D.week.v[cur], c: "#1b2444", fill: "rgba(27,36,68,.08)" }], money);
       para("Der Kurs kommt live von der Börse Kraken. Die Prozentzahl zeigt die Veränderung in den letzten 24 Stunden.");
+    }],
+    mood: ["Marktlage", function () {
+      var o = mood();
+      if (o) table([["Gesamtnote", o.v + " von 100"]].concat(o.p.map(function (e) { return [e[3] + ": " + e[1], num(e[2], 0) + " Punkte"]; })));
+      para("Eine einfache Note aus vier Teilen, die alle gleich viel zählen. Unter 35 ist das Umfeld für Bitcoin eher ungünstig, über 65 eher günstig.");
+      para("Punkte bringen: Bitcoin über seinem 200-Tage-Schnitt, ein schwacher Dollar, gute Stimmung und eine wachsende Menge an Stablecoins.");
+      para("Die Note ist eine eigene Faustregel dieser App. Sie beschreibt den Moment und ist keine Vorhersage und keine Kaufempfehlung.");
+    }],
+    fut: ["Bitcoin-Terminmarkt", function () {
+      var x = D.fut && D.fut.v;
+      if (x) {
+        if (x.oi) chart([{ d: x.oi.map(function (e) { return [e[0], e[1] / 1e9 / (cur === "usd" ? 1 : rate() || 1)]; }), c: "#1b2444" }], function (v) { return num(v, 1) + " Mrd."; });
+        table([["Finanzierungsrate, alle " + x.h + " Stunden", pct(x.f, 4)], ["Hochgerechnet auf ein Jahr", pct(x.f * 24 / x.h * 365, 1)]].concat(x.ls ? [["Konten, die auf steigende Kurse setzen", num(x.ls, 0) + " %"]] : []));
+      }
+      para("Hier wetten Händler mit geliehenem Geld auf den Bitcoin-Kurs. Ist die Finanzierungsrate positiv, zahlen die Wetten auf steigende Kurse an die Gegenseite. Eine hohe Rate zeigt, dass viele auf steigende Kurse setzen.");
+      para("Der Chart zeigt den Wert aller offenen Wetten in den letzten 90 Tagen" + (cur === "eur" ? ", umgerechnet zum heutigen Dollarkurs" : "") + ". Fällt er schnell, wurden viele Wetten aufgelöst.");
+      para("Quelle: nur die Börse OKX, nicht der gesamte Markt.");
     }],
     fear: ["Angst und Gier", function () {
       if (D.fear) chart([{ d: D.fear.v, c: "#1b2444" }], function (v) { return num(v, 0); }, { min: 0, max: 100 });
