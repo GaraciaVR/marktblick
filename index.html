@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Marktblick</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Marktblick">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Marktblick</h1><span id="clock"></span><span id="status">Verbinde …</span>
+    <div id="cur" role="group" aria-label="Währung"><button data-c="eur">€</button><button data-c="usd">$</button></div>
+  </header>
+  <main>
+    <button class="tile wide" data-t="btc">
+      <span class="head"><b>Bitcoin</b><i id="btc-age"></i></span>
+      <span class="row"><span class="big" id="btc-p">…</span><span class="chg" id="btc-c"></span></span>
+      <span class="sub" id="btc-r"></span>
+      <canvas id="btc-g"></canvas>
+    </button>
+    <button class="tile" data-t="fear">
+      <span class="head"><b>Angst und Gier</b><i id="fear-age"></i></span>
+      <span class="row"><span class="big" id="fear-v">…</span><span class="word" id="fear-w"></span></span>
+      <span class="scale fear"><u id="fear-m"></u></span>
+      <span class="ends"><span>Angst</span><span>Gier</span></span>
+      <span class="facts" id="fear-f"></span>
+    </button>
+    <button class="tile" data-t="dom">
+      <span class="head"><b>Marktanteile</b><i id="dom-age"></i></span>
+      <span class="row"><span class="big" id="dom-v">…</span><span class="word">Bitcoin</span></span>
+      <span class="stack" id="dom-s"></span>
+      <span class="facts" id="dom-f"></span>
+    </button>
+    <button class="tile" data-t="usd">
+      <span class="head"><b>Dollar-Index</b><i id="usd-age"></i></span>
+      <span class="row"><span class="big" id="usd-v">…</span><span class="chg" id="usd-c"></span></span>
+      <span class="sub" id="usd-r"></span>
+      <canvas id="usd-g"></canvas>
+    </button>
+    <button class="tile" data-t="alt">
+      <span class="head"><b>Altcoin-Saison</b><i id="alt-age"></i></span>
+      <span class="row"><span class="big" id="alt-v">…</span><span class="word" id="alt-w"></span></span>
+      <span class="scale alt"><u id="alt-m"></u></span>
+      <span class="ends"><span>Bitcoin vorn</span><span>Altcoins vorn</span></span>
+      <span class="facts" id="alt-f"></span>
+    </button>
+    <button class="tile" data-t="cyc">
+      <span class="head"><b>Bitcoin-Zyklus</b><i id="cyc-age"></i></span>
+      <span class="row"><span class="big" id="cyc-v">…</span><span class="word" id="cyc-w"></span></span>
+      <span class="scale cyc"><u id="cyc-m"></u></span>
+      <span class="ends"><span>niedrig</span><span>überhitzt</span></span>
+      <span class="facts" id="cyc-f"></span>
+    </button>
+    <button class="tile" data-t="liq">
+      <span class="head"><b>Stablecoins</b><i id="liq-age"></i></span>
+      <span class="row"><span class="big" id="liq-v">…</span><span class="chg" id="liq-c"></span></span>
+      <span class="sub" id="liq-r"></span>
+      <canvas id="liq-g"></canvas>
+    </button>
+  </main>
+  <button id="news"><span id="news-s"></span><span id="news-t">Nachrichten werden geladen …</span></button>
+  <footer id="bar"></footer>
+</div>
+<div id="panel" hidden><div id="sheet" role="dialog" aria-labelledby="p-h">
+  <div class="top"><h2 id="p-h"></h2><button id="p-x">Schließen</button></div>
+  <div id="p-b"></div>
+</div></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
