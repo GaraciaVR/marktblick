@@ -28,61 +28,60 @@
       <canvas id="btc-g"></canvas>
     </button>
     <button class="tile" data-t="mood">
-      <span class="head"><b>Marktlage</b></span>
+      <span class="head"><b>Marktlage</b><em></em><i id="mood-age"></i></span>
       <span class="row"><span class="big" id="mood-v">…</span><span class="word" id="mood-w"></span></span>
-      <span class="scale mood"><u id="mood-m"></u></span>
-      <span class="ends"><span>vorsichtig</span><span>mutig</span></span>
+      <span class="scale"><u id="mood-u"></u><i style="left:35%"></i><i style="left:65%"></i><s id="mood-m"></s></span>
       <span class="facts" id="mood-f"></span>
     </button>
     <button class="tile" data-t="fear">
-      <span class="head"><b>Angst und Gier</b><i id="fear-age"></i></span>
+      <span class="head"><b>Angst und Gier</b><em></em><i id="fear-age"></i></span>
       <span class="row"><span class="big" id="fear-v">…</span><span class="word" id="fear-w"></span></span>
-      <span class="scale fear"><u id="fear-m"></u></span>
-      <span class="ends"><span>Angst</span><span>Gier</span></span>
+      <span class="scale"><u id="fear-u"></u><i style="left:25%"></i><i style="left:45%"></i><i style="left:56%"></i><i style="left:76%"></i><s id="fear-m"></s></span>
       <span class="facts" id="fear-f"></span>
     </button>
     <button class="tile" data-t="fut">
-      <span class="head"><b>Terminmarkt</b><i id="fut-age"></i></span>
+      <span class="head"><b>Terminmarkt</b><em></em><i id="fut-age"></i></span>
       <span class="row"><span class="big" id="fut-v">…</span><span class="word" id="fut-w"></span></span>
       <span class="stack" id="fut-s"></span>
-      <span class="ends"><span id="fut-l"></span><span id="fut-k"></span></span>
       <span class="facts" id="fut-f"></span>
     </button>
     <button class="tile" data-t="dom">
-      <span class="head"><b>Marktanteile</b><i id="dom-age"></i></span>
-      <span class="row"><span class="big" id="dom-v">…</span><span class="word">Bitcoin</span></span>
+      <span class="head"><b>Marktanteile</b><em></em><i id="dom-age"></i></span>
+      <span class="row"><span class="big" id="dom-v">…</span><span class="word" id="dom-w">Bitcoin</span></span>
       <span class="stack" id="dom-s"></span>
       <span class="facts" id="dom-f"></span>
     </button>
-    <button class="tile" data-t="usd">
-      <span class="head"><b>Dollar-Index</b><i id="usd-age"></i></span>
-      <span class="row"><span class="big" id="usd-v">…</span><span class="chg" id="usd-c"></span></span>
-      <span class="sub" id="usd-r"></span>
-      <canvas id="usd-g"></canvas>
-    </button>
     <button class="tile" data-t="alt">
-      <span class="head"><b>Altcoin-Saison</b><i id="alt-age"></i></span>
+      <span class="head"><b>Altcoin-Saison</b><em></em><i id="alt-age"></i></span>
       <span class="row"><span class="big" id="alt-v">…</span><span class="word" id="alt-w"></span></span>
-      <span class="scale alt"><u id="alt-m"></u></span>
-      <span class="ends"><span>Bitcoin vorn</span><span>Altcoins vorn</span></span>
+      <span class="scale"><u id="alt-u"></u><i style="left:25%"></i><i style="left:75%"></i><s id="alt-m"></s></span>
       <span class="facts" id="alt-f"></span>
     </button>
+    <button class="tile" data-t="usd">
+      <span class="head"><b>Dollar-Index</b><em>zum Vortag</em><i id="usd-age"></i></span>
+      <span class="row"><span class="big" id="usd-v">…</span><span class="chg" id="usd-c"></span></span>
+      <canvas id="usd-g"></canvas>
+    </button>
     <button class="tile" data-t="cyc">
-      <span class="head"><b>Bitcoin-Zyklus</b><i id="cyc-age"></i></span>
+      <span class="head"><b>Bitcoin-Zyklus</b><em></em><i id="cyc-age"></i></span>
       <span class="row"><span class="big" id="cyc-v">…</span><span class="word" id="cyc-w"></span></span>
-      <span class="scale cyc"><u id="cyc-m"></u></span>
-      <span class="ends"><span>niedrig</span><span>überhitzt</span></span>
+      <span class="scale"><u id="cyc-u"></u><i style="left:20%"></i><i style="left:35%"></i><i style="left:75%"></i><s id="cyc-m"></s></span>
       <span class="facts" id="cyc-f"></span>
     </button>
     <button class="tile" data-t="liq">
-      <span class="head"><b>Stablecoins</b><i id="liq-age"></i></span>
-      <span class="row"><span class="big" id="liq-v">…</span><span class="chg" id="liq-c"></span></span>
-      <span class="sub" id="liq-r"></span>
+      <span class="head"><b>Stablecoins</b><em>30 Tage</em><i id="liq-age"></i></span>
+      <span class="row"><span class="big" id="liq-v">…</span><span class="word" id="liq-w"></span><span class="chg" id="liq-c"></span></span>
       <canvas id="liq-g"></canvas>
     </button>
+    <aside id="news">
+      <button id="news-all"><b>Nachrichten</b><em>Alle</em></button>
+      <div id="news-l"><p>Nachrichten werden geladen …</p></div>
+    </aside>
   </main>
-  <button id="news"><span id="news-s"></span><span id="news-t">Nachrichten werden geladen …</span></button>
-  <footer id="bar"></footer>
+  <footer>
+    <div id="run"><div id="belt"></div></div>
+    <button id="all">Alle Kurse</button>
+  </footer>
 </div>
 <div id="panel" hidden><div id="sheet" role="dialog" aria-labelledby="p-h">
   <div class="top"><h2 id="p-h"></h2><button id="p-x">Schließen</button></div>
