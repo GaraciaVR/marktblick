@@ -1,0 +1,12 @@
+{
+  "quellen": [
+    { "name": "BTC-ECHO",      "art": "krypto", "rss": "https://www.btc-echo.de/feed/" },
+    { "name": "BeInCrypto",    "art": "krypto", "rss": "https://de.beincrypto.com/feed/" },
+    { "name": "Blocktrainer",  "art": "krypto", "rss": "https://www.blocktrainer.de/feed/" },
+    { "name": "The Block",     "art": "krypto", "rss": "https://www.theblock.co/rss.xml" },
+    { "name": "CoinDesk",      "art": "krypto", "rss": "https://www.coindesk.com/arc/outboundfeeds/rss/" },
+    { "name": "Investing.com", "art": "aktien", "rss": "https://www.investing.com/rss/news_25.rss" },
+    { "name": "Der Aktionär",  "art": "aktien", "rss": "https://www.deraktionaer.de/aktionaer-news.rss" }
+  ],
+  "ohne": ["gewinnspiel", "türchen", "jahresabo", "anzeige:", "sponsored"]
+}

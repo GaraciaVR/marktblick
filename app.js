@@ -7,6 +7,7 @@
   function save(k, v) { try { localStorage.setItem("mb_" + k, JSON.stringify(v)); } catch (e) {} }
   var cur = load("cur", CFG.startWaehrung); if (!SIGN[cur]) cur = "eur";
   var D = load("data2", {});     // D.fear, D.dom … = {t: Zeit, v: Werte}
+  if (D.news && !D.news.v.l) delete D.news;   // alte Form ohne Zeitstempel
   var P = load("prices", {});   // P["BTC/EUR"] = {p, c, hi, lo}
   var live = false, open = null;
 
@@ -136,6 +137,38 @@
         }
       }, bad);
   }
+  // 80 % Krypto, 20 % Aktien: in jedem Fünferblock steht an dritter Stelle eine Aktienmeldung.
+  // Innerhalb einer Art kommt die neueste zuerst, dabei wechseln die Quellen, solange der Abstand unter 12 Stunden bleibt.
+  function mix(all) {
+    var by = { krypto: [], aktien: [] }, before = {}, out = [];
+    all.slice().sort(function (a, b) { return b.t - a.t; }).forEach(function (n) { (by[n.a] || by.krypto).push(n); });
+    while (out.length < 40 && by.krypto.length + by.aktien.length) {
+      var k = out.length % 5 === 2 ? "aktien" : "krypto", l = by[k], i = 0;
+      if (!l.length) { if (k === "krypto") break; k = "krypto"; l = by[k]; }
+      while (i < l.length && l[i].s === before[k]) i++;
+      if (i >= l.length || l[0].t - l[i].t > DAY / 2) i = 0;
+      before[k] = l[i].s; out.push(l.splice(i, 1)[0]);
+    }
+    return out;
+  }
+  // Ersatz, solange GitHub noch nichts gesammelt hat: je eine Quelle direkt (nur etwa täglich frisch)
+  function direct(ok, bad) {
+    getJSON("quellen.json", function (q) {
+      var l = ["krypto", "aktien"].map(function (k) { return q.quellen.filter(function (f) { return f.art === k; })[0]; }).filter(Boolean), left = l.length, all = [];
+      function done() { if (--left) return; if (all.length) ok({ stand: Date.now(), l: mix(all) }); else bad(); }
+      if (!left) return bad();
+      l.forEach(function (f) {
+        getJSON("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(f.rss), function (j) {
+          (j.items || []).forEach(function (i) {
+            if (!/^https?:/.test(i.link)) return;
+            var a = document.createElement("textarea"); a.innerHTML = i.title;
+            all.push({ s: f.name, a: f.art, h: a.value, u: i.link, t: Date.parse(i.pubDate.replace(" ", "T") + "Z") });
+          });
+          done();
+        }, done);
+      });
+    }, bad);
+  }
   var JOBS = {
     week: { every: 10 * MIN, run: function (ok, bad) {
       candles("XBTEUR", 60, 168, function (e) { candles("XBTUSD", 60, 168, function (u) { ok({ eur: e, usd: u }); }, bad); }, bad);
@@ -200,25 +233,11 @@
     } },
     eth: { every: 60 * MIN, run: function (ok, bad) { candles("ETHXBT", 1440, 91, ok, bad); } },
     halv: { every: 120 * MIN, run: function (ok, bad) { getJSON("https://mempool.space/api/blocks/tip/height", function (h) { if (!(h > 0)) return bad(); ok(h); }, bad); } },
-    news: { every: 20 * MIN, run: function (ok, bad) {
-      var left = CFG.nachrichten.length, all = [];
-      function done() {
-        if (--left) return; if (!all.length) return bad();
-        all.sort(function (a, b) { return b.t - a.t; });
-        var by = CFG.nachrichten.map(function (f) { return all.filter(function (n) { return n.s === f.name; }); }), out = [];
-        while (out.length < Math.min(24, all.length)) by.forEach(function (l, i) { out.push.apply(out, l.splice(0, i ? 1 : 2)); });
-        ok(out);
-      }
-      CFG.nachrichten.forEach(function (f) {
-        getJSON("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(f.rss), function (j) {
-          j.items.forEach(function (i) {
-            if (!/^https?:/.test(i.link)) return;
-            var a = document.createElement("textarea"); a.innerHTML = i.title;   // &amp; usw. auflösen
-            all.push({ s: f.name, h: a.value, u: i.link, t: Date.parse(i.pubDate.replace(" ", "T") + "Z") });
-          });
-          done();
-        }, done);
-      });
+    news: { every: 5 * MIN, run: function (ok, bad) {       // gesammelt von GitHub, siehe sammeln.py
+      getJSON(CFG.nachrichtenAdresse + "?" + Math.floor(Date.now() / (5 * MIN)), function (j) {
+        var l = (j.news || []).filter(function (n) { return n.h && n.t && /^https?:/.test(n.u); });
+        if (l.length) ok({ stand: j.stand, l: mix(l) }); else bad();
+      }, function () { if (!D.news || Date.now() - D.news.v.stand > 6 * 60 * MIN) direct(ok, bad); else bad(); });
     } }
   };
   var tried = {}, busy = {};
@@ -314,6 +333,7 @@
   }
   function draw() {
     var k = cur.toUpperCase(), b = P["BTC/" + k], now = Date.now();
+    text("news-age", D.news && now - D.news.v.stand > 3 * 60 * MIN ? "Stand " + when(D.news.v.stand) : "");
     text("clock", new Date().toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "long" }) + ", " + clock(now) + " Uhr");
     text("status", live ? "Live" : b ? (now - b.t < 3 * MIN ? "Stand " + clock(b.t) + " Uhr" : "Keine Verbindung, Stand " + clock(b.t) + " Uhr") : "Verbinde …");
     if (b) { text("btc-p", money(b.p)); sign("btc-c", b.c); text("btc-r", "24 Stunden: " + money(b.lo) + " bis " + money(b.hi)); }
@@ -423,7 +443,7 @@
   }
   function story(n) { var a = el("a"); a.href = n.u; a.target = "_blank"; a.rel = "noopener"; a.appendChild(el("small", "", n.s + ", " + when(n.t))); a.appendChild(el("span", "", n.h)); return a; }
   function headlines() {
-    var l = D.news && D.news.v, box = $("news-l"); if (!l || !l.length) return;
+    var l = D.news && D.news.v.l, box = $("news-l"); if (!l || !l.length) return;
     box.textContent = ""; l.slice(0, 14).forEach(function (n) { box.appendChild(story(n)); });
     var end = box.getBoundingClientRect().bottom + 1;   // nur ganze Meldungen zeigen
     [].forEach.call(box.children, function (a) { a.style.visibility = a.getBoundingClientRect().bottom > end ? "hidden" : ""; });
@@ -501,8 +521,8 @@
       para("Quelle: DefiLlama");
     }],
     news: ["Nachrichten", function () {
-      (D.news ? D.news.v : []).slice().sort(function (a, b) { return b.t - a.t; }).forEach(function (n) { $("p-b").appendChild(story(n)); });
-      if (!D.news) para("Die Nachrichten sind gerade nicht erreichbar. Neuer Versuch in etwa zwei Minuten.");
+      (D.news ? D.news.v.l : []).slice().sort(function (a, b) { return b.t - a.t; }).forEach(function (n) { $("p-b").appendChild(story(n)); });
+      if (D.news) para("Zuletzt gesammelt: " + when(D.news.v.stand) + ". Vier von fünf Meldungen sind Krypto, eine ist Börse."); else para("Die Nachrichten sind gerade nicht erreichbar. Neuer Versuch in etwa zwei Minuten.");
     }]
   };
   function show(k) { open = k; rows = []; $("p-b").textContent = ""; text("p-h", INFO[k][0]); $("panel").hidden = false; $("panel").scrollTop = 0; INFO[k][1](); }

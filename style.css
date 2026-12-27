@@ -119,3 +119,4 @@ footer{flex:none;display:flex;align-items:stretch;height:calc(46px + env(safe-ar
 @media (prefers-reduced-motion:reduce){.scale u,.scale s{transition:none}}
 .head i:empty{display:none}
 .facts>span>span{margin-left:8px}
+#news-all i{font-size:13px;color:var(--soft);margin:0 10px 0 auto;line-height:20px}

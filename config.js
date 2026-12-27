@@ -45,8 +45,6 @@ var MARKTBLICK = {
     { kuerzel: "NFLX",  name: "Netflix",   kraken: "NFLXx" },
     { kuerzel: "ORCL",  name: "Oracle",    kraken: "ORCLx" }
   ],
-  nachrichten: [
-    { name: "BTC-ECHO",    rss: "https://www.btc-echo.de/feed/" },
-    { name: "Tagesschau",  rss: "https://www.tagesschau.de/wirtschaft/index~rss2.xml" }
-  ]
+  // Quellen der Nachrichten stehen in quellen.json
+  nachrichtenAdresse: "https://raw.githubusercontent.com/garaciavr/marktblick/news/news.json"
 };
