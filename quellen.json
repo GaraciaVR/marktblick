@@ -8,5 +8,7 @@
     { "name": "Investing.com", "art": "aktien", "rss": "https://www.investing.com/rss/news_25.rss" },
     { "name": "Der Aktionär",  "art": "aktien", "rss": "https://www.deraktionaer.de/aktionaer-news.rss" }
   ],
-  "ohne": ["gewinnspiel", "türchen", "jahresabo", "anzeige:", "sponsored"]
+  "ohne": ["gewinnspiel", "türchen", "jahresabo", "anzeige:", "sponsored"],
+  "politik": ["war", "krieg", "military", "militär", "militants?", "troops", "soldiers", "commanders?", "missiles?", "airstrikes?", "hezbollah", "hisbollah", "hamas", "houthis?", "israel", "gaza", "lebanon", "iran", "iraq", "syria", "ukraine", "russia", "kill", "kills", "killed", "hostages?", "ceasefire", "earthquake", "murder"],
+  "boerse": ["stocks?", "shares?", "markets?", "oil", "crude", "futures", "nasdaq", "dow", "s&p", "wall street", "etfs?", "gold", "dollar", "fed", "yields?", "earnings", "aktien?", "börsen?", "dax", "kurse?", "ölpreise?"]
 }

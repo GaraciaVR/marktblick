@@ -20,14 +20,15 @@
   function text(id, s) { var e = $(id); if (e.textContent !== s) e.textContent = s; }
   function sign(id, v, d) { var r = v == null ? 0 : +v.toFixed(d === undefined ? 2 : d) || 0; text(id, v == null ? "" : pct(r, d)); $(id).className = "chg" + (r > 0 ? " pos" : r < 0 ? " neg" : ""); }
   function facts(id, rows) {
-    var box = $(id), key = JSON.stringify(rows); if (box.key === key) return; box.key = key; box.parentNode.fitKey = ""; box.textContent = "";
+    var box = $(id), key = JSON.stringify(rows); if (box.key === key) return; box.key = key; box.closest(".tile").fitKey = ""; box.textContent = "";
     rows.forEach(function (r) {
       var s = document.createElement("span"), a = document.createElement("em"), b = document.createElement("span");
       if (r[2]) { var k = document.createElement("s"); k.style.background = r[2]; a.appendChild(k); }
       a.appendChild(document.createTextNode(r[0])); b.textContent = r[1]; s.appendChild(a); s.appendChild(b); box.appendChild(s);
     });
   }
-  function mark(id, share) { var m = $(id + "-m"), x = Math.max(0.5, Math.min(99.5, share * 100)) + "%"; m.style.left = $(id + "-u").style.width = x; m.style.visibility = "visible"; }
+  function mark(id, share) { var m = $(id + "-m"); m.style.left = Math.max(1, Math.min(99, share * 100)) + "%"; m.style.visibility = "visible"; }
+  function turn(id, share) { var m = $(id + "-m"); m.style.transform = "rotate(" + Math.max(0, Math.min(1, share)) * 180 + "deg)"; m.style.visibility = "visible"; }
   function last(a) { return a[a.length - 1]; }
   function mean(a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; }
   function rate() { var q = P["EUR/USD"]; return q ? q.p : D.usd ? D.usd.v.eurusd : 0; }
@@ -43,7 +44,8 @@
   }
 
   /* ---------- Live-Kurse: Kraken ---------- */
-  function coin(stock) { return function (c) { return { n: c.kuerzel, name: c.name, k: c.kraken, g: c.coingecko, stock: stock }; }; }
+  function coin(stock) { return function (c) { return { n: c.kuerzel, name: c.name, k: c.kraken, g: c.coingecko, stock: stock,
+    re: new RegExp("(^|[^A-Za-zÄÖÜäöüß0-9])(" + [c.kuerzel, c.name.split(",")[0]].concat(c.auch || []).join("|") + ")s?(?![A-Za-zäöüß0-9])") }; }; }
   var LIST = { krypto: CFG.krypto.map(coin(false)), aktien: CFG.aktien.map(coin(true)) }, EVERY = LIST.krypto.concat(LIST.aktien);
   var SYMS = ["BTC/EUR", "BTC/USD", "EUR/USD"], STOCKS = LIST.aktien.map(function (c) { return c.k + "/USD"; });
   LIST.krypto.forEach(function (c) { if (c.k && c.k !== "BTC") SYMS.push(c.k + "/EUR", c.k + "/USD"); });
@@ -152,6 +154,7 @@
     return out;
   }
   // Ersatz, solange GitHub noch nichts gesammelt hat: je eine Quelle direkt (nur etwa täglich frisch)
+  function word(l) { return l && l.length ? new RegExp("(^|[^a-zäöüß])(" + l.join("|") + ")(?![a-zäöüß])", "i") : /(?!)/; }
   function direct(ok, bad) {
     getJSON("quellen.json", function (q) {
       var l = ["krypto", "aktien"].map(function (k) { return q.quellen.filter(function (f) { return f.art === k; })[0]; }).filter(Boolean), left = l.length, all = [];
@@ -162,6 +165,7 @@
           (j.items || []).forEach(function (i) {
             if (!/^https?:/.test(i.link)) return;
             var a = document.createElement("textarea"); a.innerHTML = i.title;
+            if (f.art === "aktien" && word(q.politik).test(a.value) && !word(q.boerse).test(a.value)) return;
             all.push({ s: f.name, a: f.art, h: a.value, u: i.link, t: Date.parse(i.pubDate.replace(" ", "T") + "Z") });
           });
           done();
@@ -249,7 +253,7 @@
       if (busy[k] || (D[k] && now - D[k].t < j.every) || now - (tried[k] || 0) < 90000) return;
       busy[k] = true; tried[k] = now;
       setTimeout(function () {
-        j.run(function (v) { busy[k] = false; D[k] = { t: Date.now(), v: v }; save("data2", D); if (k === "news") headlines(); queue(); }, function () { busy[k] = false; queue(); });
+        j.run(function (v) { busy[k] = false; D[k] = { t: Date.now(), v: v }; save("data2", D); if (k === "news") headlines(true); queue(); }, function () { busy[k] = false; queue(); });
       }, gap); gap += 350;
     });
   }
@@ -306,10 +310,12 @@
   // Zahl verkleinern, bis die Zeile passt, und Zeilen ausblenden, die unten nicht mehr hineinpassen
   function fit() {
     [].forEach.call(document.querySelectorAll(".tile"), function (t) {
-      var w = t.querySelector(".row"), b = w.firstChild, f = t.querySelector(".facts"), key = w.textContent + (f ? f.textContent : "") + t.clientWidth + "x" + t.clientHeight;
+      var w = t.querySelector(".row"), b = w && w.firstChild, f = t.querySelector(".facts"), key = t.textContent + t.clientWidth + "x" + t.clientHeight;
       if (t.fitKey === key) return; t.fitKey = key;
-      b.style.fontSize = ""; var s = parseFloat(getComputedStyle(b).fontSize), min = s * 0.6;
-      while (w.scrollWidth > w.clientWidth && s > min) { s -= 1; b.style.fontSize = s + "px"; }
+      if (w) {
+        b.style.fontSize = ""; var s = parseFloat(getComputedStyle(b).fontSize), min = s * 0.6;
+        while (w.scrollWidth > w.clientWidth && s > min) { s -= 1; b.style.fontSize = s + "px"; }
+      }
       if (!f) return;
       var l = [].slice.call(f.children); l.forEach(function (e) { e.style.display = ""; });
       while (l.length > 1 && t.scrollHeight > t.clientHeight) l.pop().style.display = "none";
@@ -331,19 +337,26 @@
     if (d && Date.now() - d.t > JOBS[k].every * 2 + 10 * MIN) { var n = Math.floor((Date.now() - d.t) / DAY); s = n ? "vor " + n + (n > 1 ? " Tagen" : " Tag") : "Stand " + clock(d.t); }
     text(id + "-age", s);
   }
+  // Bitcoin-Preis leuchtet bei einer sichtbaren Änderung kurz grün oder rot
+  var flash = load("blitz", true), was = null;
+  function blink(p) {
+    var e = $("btc-p"), t = money(p), old = was; was = { c: cur, t: t, p: p };
+    if (!flash || !old || old.c !== cur || old.t === t || night()) return;
+    e.classList.remove("up", "down"); void e.offsetWidth; e.classList.add(p > old.p ? "up" : "down");
+  }
   function draw() {
     var k = cur.toUpperCase(), b = P["BTC/" + k], now = Date.now();
     text("news-age", D.news && now - D.news.v.stand > 3 * 60 * MIN ? "Stand " + when(D.news.v.stand) : "");
     text("clock", new Date().toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "long" }) + ", " + clock(now) + " Uhr");
     text("status", live ? "Live" : b ? (now - b.t < 3 * MIN ? "Stand " + clock(b.t) + " Uhr" : "Keine Verbindung, Stand " + clock(b.t) + " Uhr") : "Verbinde …");
-    if (b) { text("btc-p", money(b.p)); sign("btc-c", b.c); text("btc-r", "24 Stunden: " + money(b.lo) + " bis " + money(b.hi)); }
+    if (b) { blink(b.p); text("btc-p", money(b.p)); sign("btc-c", b.c); text("btc-r", "24 Stunden: " + money(b.lo) + " bis " + money(b.hi)); }
     if (D.week) {
       var l = D.week.v[cur].slice(); if (b && b.t > last(l)[0]) l.push([b.t, b.p]);
       plot($("btc-g"), [{ d: l, c: "#cf9430", fill: "rgba(207,148,48,.09)" }], { grid: true }); age("btc", "week");
     }
     if (D.fear) {
       var f = D.fear.v, n = f.length, v = last(f)[1];
-      text("fear-v", String(v)); text("fear-w", fearWord(v)); mark("fear", v / 100); age("fear", "fear");
+      text("fear-v", String(v)); text("fear-w", fearWord(v)); turn("fear", v / 100); age("fear", "fear");
       facts("fear-f", [["Gestern", String(f[n - 2][1])], ["Vor 7 Tagen", String(f[Math.max(0, n - 8)][1])], ["Vor 30 Tagen", String(f[0][1])]]);
     }
     if (D.dom) {
@@ -373,11 +386,11 @@
       plot($("liq-g"), [{ d: s, c: "#c9ced4", fill: fill(0.07) }]); age("liq", "liq");
     }
     var o = mood();
-    if (o) { text("mood-v", String(o.v)); text("mood-w", moodWord(o.v)); mark("mood", o.v / 100); facts("mood-f", o.p.map(function (e) { return [e[0], e[1]]; })); }
+    if (o) { text("mood-v", String(o.v)); text("mood-w", moodWord(o.v)); turn("mood", o.v / 100); facts("mood-f", o.p.map(function (e) { return [e[0], e[1]]; })); }
     if (D.fut) {
       var x = D.fut.v, oi = x.oi, bar = $("fut-s"); bar.textContent = ""; age("fut", "fut");
       text("fut-v", (x.f > 0 ? "+" : "") + num(x.f, 4) + "\u00a0%"); text("fut-w", futWord(x.f));
-      if (x.ls) [[x.ls, "#c9ced4"], [100 - x.ls, "#59626c"]].forEach(function (e) { var i = document.createElement("span"); i.style.width = e[0] + "%"; i.style.background = e[1]; bar.appendChild(i); });
+      if (x.ls) [[x.ls, "#2fb56c"], [100 - x.ls, "#e5484d"]].forEach(function (e) { var i = document.createElement("span"); i.style.width = e[0] + "%"; i.style.background = e[1]; bar.appendChild(i); });
       facts("fut-f", (x.ls ? [["Steigend " + num(x.ls, 0) + "\u00a0%", num(100 - x.ls, 0) + "\u00a0% Fallend"]] : []).concat(oi ? [["Offene Wetten, 7 Tage", pct((last(oi)[1] / oi[Math.max(0, oi.length - 8)][1] - 1) * 100, 1)], ["Gesamtwert", big(last(oi)[1], 1)]] : []));
     }
     quotes();
@@ -399,7 +412,7 @@
   function speed() { beltW = $("belt").offsetWidth; $("belt").style.animationDuration = Math.max(10, beltW / 2 / Math.max(5, CFG.laufbandTempo || 45)) + "s"; }
   function belt() {
     var box = $("belt"), l = EVERY.filter(function (c) { return off.indexOf(c.n) < 0; }); box.textContent = ""; cells = [];
-    $("run").className = moving && l.length ? "" : "still"; $("run").scrollLeft = 0;
+    $("run").className = moving && !night() && l.length ? "" : "still"; $("run").scrollLeft = 0;
     if (!l.length) { box.appendChild(el("span", "", "Keine Kurse ausgewählt")); return; }
     function add(hide) {
       l.forEach(function (c) {
@@ -408,14 +421,14 @@
       });
     }
     add(false);
-    if (moving) {                           // zwei gleiche Hälften, jede mindestens so breit wie das Fenster
+    if (moving && !night()) {               // zwei gleiche Hälften, jede mindestens so breit wie das Fenster
       cells.forEach(setCell); var n = Math.ceil(window.innerWidth / Math.max(60, box.offsetWidth)); 
       for (var i = 1; i < n * 2; i++) add(true);
     }
     cells.forEach(setCell); speed();
   }
   function priceList() {
-    var b = $("p-b"), t = el("div", "tabs"), g = el("div", "list"), l = LIST[tab], f = el("div", "foot"), sw = el("button", moving ? "on" : "", "Laufband bewegen"); rows = [];
+    var b = $("p-b"), t = el("div", "tabs"), g = el("div", "list"), l = LIST[tab], f = el("div", "foot"); rows = [];
     b.textContent = "";
     [["krypto", "Krypto"], ["aktien", "Aktien"]].forEach(function (k) { var e = el("button", k[0] === tab ? "on" : "", k[1] + " (" + LIST[k[0]].length + ")"); e.setAttribute("aria-pressed", k[0] === tab); e.addEventListener("click", function () { tab = k[0]; priceList(); }); t.appendChild(e); });
     var full = l.every(function (c) { return off.indexOf(c.n) < 0; }), pick = el("button", "pick", full ? "Alle abwählen" : "Alle auswählen");
@@ -429,9 +442,7 @@
       g.appendChild(e); rows.push(x);
     });
     b.appendChild(g);
-    sw.id = "belt-on"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", moving); sw.appendChild(el("s"));
-    sw.addEventListener("click", function () { moving = !moving; save("lauf", moving); sw.className = moving ? "on" : ""; sw.setAttribute("aria-checked", moving); belt(); });
-    f.appendChild(el("span", "", "Angehakte Kurse laufen unten durch.")); f.appendChild(sw); b.appendChild(f);
+    f.appendChild(el("span", "", "Angehakte Kurse laufen unten durch.")); f.appendChild(beltSwitch()); b.appendChild(f);
     para(tab === "aktien" ? "Aktienkurse sind Token auf die Aktie an der Börse Kraken. Sie werden auch gehandelt, wenn die Börse zu hat, und können leicht vom Börsenkurs abweichen." : "Die Prozentzahl zeigt die letzten 24 Stunden. Quelle: Kraken, bei " + LIST.krypto.filter(function (c) { return !c.k; }).map(function (c) { return c.n; }).join(", ") + " CoinGecko.");
     rows.forEach(setCell);
   }
@@ -441,12 +452,89 @@
     var d = new Date(t), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / DAY);
     return days <= 0 ? clock(t) : days === 1 ? "gestern " + clock(t) : d.getDate() + "." + (d.getMonth() + 1) + ".";
   }
-  function story(n) { var a = el("a"); a.href = n.u; a.target = "_blank"; a.rel = "noopener"; a.appendChild(el("small", "", n.s + ", " + when(n.t))); a.appendChild(el("span", "", n.h)); return a; }
-  function headlines() {
-    var l = D.news && D.news.v.l, box = $("news-l"); if (!l || !l.length) return;
-    box.textContent = ""; l.slice(0, 14).forEach(function (n) { box.appendChild(story(n)); });
-    var end = box.getBoundingClientRect().bottom + 1;   // nur ganze Meldungen zeigen
-    [].forEach.call(box.children, function (a) { a.style.visibility = a.getBoundingClientRect().bottom > end ? "hidden" : ""; });
+  // Coins und Aktien aus dem Laufband, die in der Schlagzeile vorkommen
+  function mine(h) {
+    return EVERY.filter(function (c) { return off.indexOf(c.n) < 0 && c.re.test(h); }).map(function (c) { return c.n; });
+  }
+  function story(n) {
+    var a = el("a"), m = mine(n.h), k = el("small", "", n.s + ", " + when(n.t)); a.href = n.u; a.target = "_blank"; a.rel = "noopener";
+    if (m.length) k.appendChild(el("b", "", m.slice(0, 3).join(" ")));
+    if (m.some(function (x) { return (CFG.ohneStrich || []).indexOf(x) < 0; })) a.className = "mine";
+    a.appendChild(k); a.appendChild(el("span", "", n.h)); return a;
+  }
+  // Alle vorrätigen Meldungen laufen langsam nach oben durch und beginnen dann von vorne.
+  // Neue Meldungen werden erst am Ende eines Durchlaufs eingesetzt, damit beim Lesen nichts springt.
+  var rolling = load("newslauf", !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)), later = false, filled = false;
+  function headlines(soft) {
+    var l = D.news && D.news.v.l, box = $("reel"), view = $("news-l"); if (!l || !l.length) return;
+    if (soft && filled && rolling && !night()) { later = true; breaking(); return; }
+    later = false; filled = true; box.textContent = ""; view.className = rolling && !night() ? "" : "still"; view.scrollTop = 0; box.style.animation = "none";
+    l.forEach(function (n) { box.appendChild(story(n)); });
+    if (soft) breaking();
+    if (!rolling || night()) return;
+    var one = box.offsetHeight, n = 2 * Math.ceil($("news").clientHeight / Math.max(1, one)); if (!one) return;
+    for (var i = 1; i < n; i++) l.forEach(function (m) { var a = story(m); a.tabIndex = -1; a.setAttribute("aria-hidden", "true"); box.appendChild(a); });
+    box.style.animation = ""; box.style.animationDuration = Math.round(one * n / 2 / Math.max(3, CFG.newsTempo || 14)) + "s";
+  }
+  $("reel").addEventListener("animationiteration", function () { if (later) headlines(); });
+  var hold;
+  $("news-l").addEventListener("touchstart", function () { clearTimeout(hold); $("reel").style.animationPlayState = "paused"; }, { passive: true });
+  ["touchend", "touchcancel"].forEach(function (e) { $("news-l").addEventListener(e, function () { clearTimeout(hold); hold = setTimeout(function () { $("reel").style.animationPlayState = ""; }, 6000); }); });
+  // Schalter: get liest den Zustand, set speichert ihn
+  function toggle(id, label, get, set, extra) {
+    var b = el("button", "switch", label); b.id = id; b.appendChild(el("s")); b.setAttribute("role", "switch");
+    function show() { b.className = (get() ? "on switch" : "switch") + (extra || ""); b.setAttribute("aria-checked", get()); }
+    b.addEventListener("click", function () { set(!get()); show(); }); show(); return b;
+  }
+  function beltSwitch(extra) { return toggle("belt-on", "Laufband bewegen", function () { return moving; }, function (v) { moving = v; save("lauf", v); belt(); }, extra); }
+  function newsSwitch(extra) { return toggle("news-on", "Nachrichten laufen lassen", function () { return rolling; }, function (v) { rolling = v; save("newslauf", v); headlines(); }, extra); }
+
+  /* ---------- Eilmeldung ---------- */
+  var urgent = load("eil", true), shown = load("eilweg", []), eilEnd = null;
+  function closeEil() { clearTimeout(eilEnd); eilEnd = null; $("eil").hidden = true; }
+  function breaking() {                     // höchstens 90 Minuten alt, jede Meldung nur einmal, 2 Minuten lang
+    if (!urgent || eilEnd || night() || !D.news) return;
+    var re = word(CFG.eilWoerter), n = D.news.v.l.filter(function (m) { return Date.now() - m.t < 90 * MIN && shown.indexOf(m.u) < 0 && re.test(m.h); }).sort(function (a, b) { return b.t - a.t; })[0];
+    if (!n) return;
+    shown = [n.u].concat(shown).slice(0, 60); save("eilweg", shown);
+    var a = $("eil-a"); a.textContent = ""; a.href = n.u; a.appendChild(el("small", "", "Eilmeldung, " + n.s + ", " + when(n.t))); a.appendChild(el("span", "", n.h));
+    $("eil").hidden = false; eilEnd = setTimeout(function () { closeEil(); breaking(); }, 2 * MIN);
+  }
+
+  /* ---------- Nachtmodus ---------- */
+  var nightMode = load("nacht", "auto"), from = load("nachtvon", CFG.nachtVon), to = load("nachtbis", CFG.nachtBis), awake = 0, calm = false;
+  function night() {
+    if (nightMode !== "auto") return nightMode === "an";
+    var h = new Date().getHours(); return from === to ? false : from < to ? h >= from && h < to : h >= from || h < to;
+  }
+  function dusk() {                         // dunkler, Laufband und Nachrichten stehen; Antippen macht eine Minute lang hell
+    var n = night(); document.body.className = n && Date.now() > awake ? "dim" : "";
+    if (n !== calm) { calm = n; if (n) closeEil(); belt(); headlines(); }
+  }
+  document.addEventListener("pointerdown", function () { if (night()) { awake = Date.now() + MIN; dusk(); } }, true);
+
+  /* ---------- Einstellungen ---------- */
+  function settings() {
+    var b = $("p-b"), t = el("div", "tabs"), w = el("div", "hours"), W = " wideswitch"; b.textContent = "";
+    [beltSwitch(W), newsSwitch(W),
+      toggle("eil-on", "Eilmeldungen oben festhalten", function () { return urgent; }, function (v) { urgent = v; save("eil", v); if (v) breaking(); else closeEil(); }, W),
+      toggle("blitz-on", "Bitcoin-Preis blinkt bei Änderung", function () { return flash; }, function (v) { flash = v; save("blitz", v); }, W)
+    ].forEach(function (e) { b.appendChild(e); });
+    b.appendChild(el("h3", "", "Nachtmodus"));
+    [["auto", "Automatisch"], ["an", "Immer an"], ["aus", "Aus"]].forEach(function (k) {
+      var e = el("button", nightMode === k[0] ? "on" : "", k[1]); e.setAttribute("aria-pressed", nightMode === k[0]);
+      e.addEventListener("click", function () { nightMode = k[0]; save("nacht", nightMode); dusk(); settings(); }); t.appendChild(e);
+    });
+    b.appendChild(t);
+    if (nightMode === "auto") {
+      [["von", from, function (v) { from = v; save("nachtvon", v); }], ["bis", to, function (v) { to = v; save("nachtbis", v); }]].forEach(function (k) {
+        var l = el("label", "", k[0] + " "), c = document.createElement("select");
+        for (var h = 0; h < 24; h++) { var o = document.createElement("option"); o.value = h; o.textContent = two(h) + ":00 Uhr"; c.appendChild(o); }
+        c.value = k[1]; c.addEventListener("change", function () { k[2](+c.value); dusk(); }); l.appendChild(c); w.appendChild(l);
+      });
+      b.appendChild(w);
+    }
+    para("Nachts wird die Anzeige dunkler, Laufband und Nachrichten stehen still, und es gibt keine Eilmeldungen. Ein Tipp auf den Bildschirm macht sie eine Minute lang hell.");
   }
 
   /* ---------- Einzelansicht ---------- */
@@ -520,14 +608,18 @@
       para("Stablecoins sind digitale Dollar, mit denen am Kryptomarkt gekauft wird. Wächst die Menge, kommt eher neues Geld in den Markt. Schrumpft sie, wird Geld abgezogen.");
       para("Quelle: DefiLlama");
     }],
+    set: ["Einstellungen", settings],
     news: ["Nachrichten", function () {
       (D.news ? D.news.v.l : []).slice().sort(function (a, b) { return b.t - a.t; }).forEach(function (n) { $("p-b").appendChild(story(n)); });
+      if (D.news) $("p-b").insertBefore(newsSwitch(), $("p-b").firstChild);
       if (D.news) para("Zuletzt gesammelt: " + when(D.news.v.stand) + ". Vier von fünf Meldungen sind Krypto, eine ist Börse."); else para("Die Nachrichten sind gerade nicht erreichbar. Neuer Versuch in etwa zwei Minuten.");
     }]
   };
   function show(k) { open = k; rows = []; $("p-b").textContent = ""; text("p-h", INFO[k][0]); $("panel").hidden = false; $("panel").scrollTop = 0; INFO[k][1](); }
-  function hide() { open = null; rows = []; $("panel").hidden = true; }
+  function hide() { if (open === "kurse") headlines(); open = null; rows = []; $("panel").hidden = true; }
   [].forEach.call(document.querySelectorAll(".tile"), function (t) { t.addEventListener("click", function () { show(t.getAttribute("data-t")); }); });
+  $("set").addEventListener("click", function () { show("set"); });
+  $("eil-x").addEventListener("click", function () { closeEil(); breaking(); });
   $("news-all").addEventListener("click", function () { show("news"); });
   ["all", "run"].forEach(function (i) { $(i).addEventListener("click", function () { show("kurse"); }); });
   $("p-x").addEventListener("click", hide);
@@ -540,8 +632,8 @@
   window.addEventListener("resize", function () { setTimeout(function () { draw(); belt(); headlines(); if (open) show(open); }, 120); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { wait = 2000; connect(); work(); } });
   window.addEventListener("online", function () { wait = 2000; connect(); work(); });
-  belt(); setCur(cur); headlines(); connect(); work(); setTimeout(rest, 6000);
+  dusk(); belt(); setCur(cur); headlines(); breaking(); connect(); work(); setTimeout(rest, 6000);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { [].forEach.call(document.querySelectorAll(".tile"), function (t) { t.fitKey = ""; }); draw(); belt(); headlines(); });
-  setInterval(work, 15000); setInterval(rest, 45000); setInterval(function () { draw(); save("prices", P); }, 20000);
+  setInterval(work, 15000); setInterval(dusk, 5000); setInterval(rest, 45000); setInterval(function () { draw(); save("prices", P); }, 20000);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js")["catch"](function () {});
 })();

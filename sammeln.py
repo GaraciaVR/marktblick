@@ -70,9 +70,14 @@ def worte(s):
     return set(re.findall(r"\w+", s.lower()))
 
 
+def muster(l):
+    return re.compile(r"(?<!\w)(?:" + "|".join(l) + r")(?!\w)" if l else r"(?!)", re.I)
+
+
 def sammeln(cfg, alt):
     jetzt, news, status = int(time.time() * 1000), [], []
     sperre = [w.lower() for w in cfg.get("ohne", [])]
+    politik, boerse = muster(cfg.get("politik")), muster(cfg.get("boerse"))   # nur für Aktienquellen
     for q in cfg["quellen"]:
         eigene = []
         try:
@@ -81,6 +86,8 @@ def sammeln(cfg, alt):
                 try:
                     h, u, t = text(titel), (link or "").strip(), min(zeit(wann), jetzt)
                 except (ValueError, TypeError):
+                    continue
+                if q["art"] == "aktien" and politik.search(h) and not boerse.search(h):
                     continue
                 if h and re.match(r"https?://", u) and not any(w in h.lower() for w in sperre):
                     eigene.append({"s": q["name"], "a": q["art"], "h": h[:220], "u": u, "t": t})

@@ -15,10 +15,12 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ampel" gradientUnits="userSpaceOnUse" x1="18" y1="0" x2="182" y2="0"><stop offset="0.024" stop-color="#e5484d"/><stop offset="0.206" stop-color="#f08a2c"/><stop offset="0.500" stop-color="#ecc62f"/><stop offset="0.794" stop-color="#9ccb3b"/><stop offset="0.976" stop-color="#2fb56c"/></linearGradient></defs></svg>
 <div id="app">
   <header>
     <h1>Marktblick</h1><span id="clock"></span><span id="status">Verbinde …</span>
     <div id="cur" role="group" aria-label="Währung"><button data-c="eur">€</button><button data-c="usd">$</button></div>
+    <button id="set" aria-label="Einstellungen"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg></button>
   </header>
   <main>
     <button class="tile wide" data-t="btc">
@@ -29,15 +31,17 @@
     </button>
     <button class="tile" data-t="mood">
       <span class="head"><b>Marktlage</b><em></em><i id="mood-age"></i></span>
-      <span class="row"><span class="big" id="mood-v">…</span><span class="word" id="mood-w"></span></span>
-      <span class="scale"><u id="mood-u"></u><i style="left:35%"></i><i style="left:65%"></i><s id="mood-m"></s></span>
-      <span class="facts" id="mood-f"></span>
+      <span class="dial">
+        <svg viewBox="0 0 200 112" aria-hidden="true"><path d="M18.00 98.00A82 82 0 0 1 32.03 52.12M35.37 47.54A82 82 0 0 1 60.27 26.27M65.32 23.69A82 82 0 0 1 134.68 23.69M139.73 26.27A82 82 0 0 1 164.63 47.54M167.97 52.12A82 82 0 0 1 182.00 98.00" fill="none" stroke="url(#ampel)" stroke-width="15"/><g id="mood-m"><circle cx="18" cy="98" r="9.5" fill="#fff" stroke="#1e2226" stroke-width="4"/></g><text id="mood-v" x="100" y="95" text-anchor="middle">…</text></svg>
+        <span class="side"><span class="word" id="mood-w"></span><span class="facts" id="mood-f"></span></span>
+      </span>
     </button>
     <button class="tile" data-t="fear">
       <span class="head"><b>Angst und Gier</b><em></em><i id="fear-age"></i></span>
-      <span class="row"><span class="big" id="fear-v">…</span><span class="word" id="fear-w"></span></span>
-      <span class="scale"><u id="fear-u"></u><i style="left:25%"></i><i style="left:45%"></i><i style="left:56%"></i><i style="left:76%"></i><s id="fear-m"></s></span>
-      <span class="facts" id="fear-f"></span>
+      <span class="dial">
+        <svg viewBox="0 0 200 112" aria-hidden="true"><path d="M18.00 98.00A82 82 0 0 1 40.05 42.06M44.06 38.05A82 82 0 0 1 84.38 17.50M89.98 16.61A82 82 0 0 1 110.02 16.61M115.62 17.50A82 82 0 0 1 155.94 38.05M159.95 42.06A82 82 0 0 1 182.00 98.00" fill="none" stroke="url(#ampel)" stroke-width="15"/><g id="fear-m"><circle cx="18" cy="98" r="9.5" fill="#fff" stroke="#1e2226" stroke-width="4"/></g><text id="fear-v" x="100" y="95" text-anchor="middle">…</text></svg>
+        <span class="side"><span class="word" id="fear-w"></span><span class="facts" id="fear-f"></span></span>
+      </span>
     </button>
     <button class="tile" data-t="fut">
       <span class="head"><b>Terminmarkt</b><em></em><i id="fut-age"></i></span>
@@ -54,7 +58,7 @@
     <button class="tile" data-t="alt">
       <span class="head"><b>Altcoin-Saison</b><em></em><i id="alt-age"></i></span>
       <span class="row"><span class="big" id="alt-v">…</span><span class="word" id="alt-w"></span></span>
-      <span class="scale"><u id="alt-u"></u><i style="left:25%"></i><i style="left:75%"></i><s id="alt-m"></s></span>
+      <span class="scale flow alt"><s id="alt-m"></s></span>
       <span class="facts" id="alt-f"></span>
     </button>
     <button class="tile" data-t="usd">
@@ -65,7 +69,7 @@
     <button class="tile" data-t="cyc">
       <span class="head"><b>Bitcoin-Zyklus</b><em></em><i id="cyc-age"></i></span>
       <span class="row"><span class="big" id="cyc-v">…</span><span class="word" id="cyc-w"></span></span>
-      <span class="scale"><u id="cyc-u"></u><i style="left:20%"></i><i style="left:35%"></i><i style="left:75%"></i><s id="cyc-m"></s></span>
+      <span class="scale flow cyc"><s id="cyc-m"></s></span>
       <span class="facts" id="cyc-f"></span>
     </button>
     <button class="tile" data-t="liq">
@@ -75,7 +79,8 @@
     </button>
     <aside id="news">
       <button id="news-all"><b>Nachrichten</b><i id="news-age"></i><em>Alle</em></button>
-      <div id="news-l"><p>Nachrichten werden geladen …</p></div>
+      <div id="eil" role="status" hidden><a id="eil-a" target="_blank" rel="noopener"></a><button id="eil-x" aria-label="Eilmeldung schließen">×</button></div>
+      <div id="news-l"><div id="reel"><p>Nachrichten werden geladen …</p></div></div>
     </aside>
   </main>
   <footer>
@@ -87,6 +92,7 @@
   <div class="top"><h2 id="p-h"></h2><button id="p-x">Schließen</button></div>
   <div id="p-b"></div>
 </div></div>
+<div id="shade"></div>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>
