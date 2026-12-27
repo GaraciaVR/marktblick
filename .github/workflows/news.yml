@@ -1,0 +1,32 @@
+name: News sammeln
+on:
+  schedule:
+    - cron: "4-59/10 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [quellen.json, sammeln.py, .github/workflows/news.yml]
+permissions:
+  contents: write
+concurrency: news
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Feeds lesen
+        run: |
+          mkdir -p /tmp/aus
+          python3 sammeln.py /tmp/aus/news.json "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/news/news.json"
+      - name: Ergebnis im Zweig news ablegen
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/aus
+          git init -q -b news
+          git config user.name "news-sammler"
+          git config user.email "news-sammler@users.noreply.github.com"
+          git add news.json
+          git commit -qm "News"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" news
