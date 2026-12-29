@@ -162,3 +162,25 @@ footer{flex:none;display:flex;align-items:stretch;height:calc(46px + env(safe-ar
 @media (max-width:600px){header h1{font-size:18px}#status{margin-left:10px;overflow:hidden;text-overflow:ellipsis}#set{margin-left:2px}}
 @media (prefers-reduced-motion:reduce){#btc-p.up,#btc-p.down{animation:none}#shade{transition:none}}
 #news-on.wideswitch{margin:0;font-size:17px}
+#sheet.full{max-width:none;min-height:100%;padding:0 20px 26px;background:var(--ground)}
+.full .top{background:var(--ground);padding:calc(6px + env(safe-area-inset-top)) 0 4px;border-bottom:1px solid var(--line)}
+.full .top h2{font-size:20px}
+.full #p-b table{max-width:760px}
+.deep{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1.45fr) minmax(0,1fr);height:calc(100vh - 56px - env(safe-area-inset-top));min-height:560px}
+.deep section{display:flex;flex-direction:column;min-width:0;min-height:0;padding:10px 0 10px}
+.deep .map{grid-column:1/3;border-bottom:1px solid var(--line)}
+.deep section:nth-child(2){padding-right:18px;border-right:1px solid var(--line)}
+.deep section:nth-child(3){padding-left:18px}
+.cardhead{display:flex;align-items:center;min-height:24px}
+#p-b .cardhead h3{margin:0 auto 0 0;font-size:16px;font-weight:500;color:var(--mid)}
+.read{margin:2px 0 6px;font-size:15px;line-height:20px;min-height:20px;color:var(--ink)}
+#p-b .deep canvas{flex:1 1 0;min-height:0;height:auto;margin:0;touch-action:pan-y;cursor:crosshair}
+.seg{display:flex;margin-left:14px;border:1px solid #4a525b;border-radius:4px;overflow:hidden}
+.seg button{height:36px;padding:0 14px;font-size:15px;font-weight:500;color:var(--soft);white-space:nowrap}
+.seg button.on{background:var(--ink);color:var(--ground)}
+.ramp{display:flex;align-items:center;font-size:13px;color:var(--soft)}
+.ramp i{width:110px;height:8px;margin:0 8px;border-radius:4px;background:linear-gradient(90deg,#181b24,#3a205c,#7e256e,#c43c4e,#f07a2a,#fcde5a)}
+@media (max-width:600px){
+ #sheet.full{padding:0 14px 24px}.deep{display:block;height:auto;min-height:0}.deep section,.deep section:nth-child(2),.deep section:nth-child(3){height:300px;padding:12px 0;border:0;border-bottom:1px solid var(--line)}
+ .deep section.map{height:430px}.cardhead{flex-wrap:wrap}#p-b .cardhead h3{width:100%;margin-bottom:8px}.seg:nth-of-type(2){margin-left:0}.seg button{padding:0 11px}.ramp{order:3;width:100%;margin-top:8px}.read{min-height:40px}
+}

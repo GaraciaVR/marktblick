@@ -545,6 +545,7 @@
     rows.forEach(function (r) { var tr = t.insertRow(), a = tr.insertCell(), b = tr.insertCell(); a.textContent = r[0]; b.textContent = r[1]; if (r[2]) b.className = r[2]; });
     $("p-b").appendChild(t);
   }
+  var deep = MB_TIEF({ cfg: CFG, load: load, save: save, getJSON: getJSON, rate: rate, num: num, clock: clock, el: el, cur: function () { return cur; } });
   var INFO = {
     kurse: ["Alle Kurse", priceList],
     btc: ["Bitcoin in den letzten 7 Tagen", function () {
@@ -558,7 +559,14 @@
       para("Punkte bringen: Bitcoin über seinem 200-Tage-Schnitt, ein schwacher Dollar, gute Stimmung und eine wachsende Menge an Stablecoins.");
       para("Die Note ist eine eigene Faustregel dieser App. Sie beschreibt den Moment und ist keine Vorhersage und keine Kaufempfehlung.");
     }],
-    fut: ["Bitcoin-Terminmarkt", function () {
+    fut: ["Bitcoin: Terminmarkt und Aufträge", function () {
+      deep.show($("p-b"));
+      $("p-b").appendChild(el("h3", "", "So liest du die Karten"));
+      para("Liquidationskarte: Wer mit Kredit auf steigende Kurse setzt (Long), wird zwangsweise verkauft, wenn der Kurs zu weit fällt. Wer auf fallende Kurse setzt (Short), muss zurückkaufen, wenn der Kurs zu weit steigt. Hohe Balken zeigen Preise, bei denen besonders viele solcher Positionen liegen könnten. Dort kann es ruckartig weitergehen.");
+      para("Das ist eine Schätzung und kein Kaufsignal. Börsen veröffentlichen die einzelnen Positionen nicht. Das Modell nutzt nur Binance, zählt Positionen, die im gewählten Zeitraum dazugekommen sind, und nimmt Hebel von 5 bis 100 an. Andere Seiten zeigen deshalb andere Zahlen.");
+      para("Käufe und Verkäufe: Jeder Handel hat beide Seiten. Grün zählt, was Käufer sofort zum Marktpreis gekauft haben, Rot, was Verkäufer sofort verkauft haben.");
+      para("Wartende Aufträge: das aktuelle Orderbuch von Binance. Die Aufträge können jederzeit zurückgezogen werden, große Wände verschwinden oft wieder.");
+      $("p-b").appendChild(el("h3", "", "Offene Wetten und Finanzierungsrate"));
       var x = D.fut && D.fut.v;
       if (x) {
         if (x.oi) chart([{ d: x.oi.map(function (e) { return [e[0], e[1] / 1e9 / (cur === "usd" ? 1 : rate() || 1)]; }), c: "#eef0f2" }], function (v) { return num(v, 1) + " Mrd."; });
@@ -615,8 +623,8 @@
       if (D.news) para("Zuletzt gesammelt: " + when(D.news.v.stand) + ". Vier von fünf Meldungen sind Krypto, eine ist Börse."); else para("Die Nachrichten sind gerade nicht erreichbar. Neuer Versuch in etwa zwei Minuten.");
     }]
   };
-  function show(k) { open = k; rows = []; $("p-b").textContent = ""; text("p-h", INFO[k][0]); $("panel").hidden = false; $("panel").scrollTop = 0; INFO[k][1](); }
-  function hide() { if (open === "kurse") headlines(); open = null; rows = []; $("panel").hidden = true; }
+  function show(k) { deep.hide(); $("sheet").className = k === "fut" ? "full" : ""; open = k; rows = []; $("p-b").textContent = ""; text("p-h", INFO[k][0]); $("panel").hidden = false; $("panel").scrollTop = 0; INFO[k][1](); }
+  function hide() { deep.hide(); if (open === "kurse") headlines(); open = null; rows = []; $("panel").hidden = true; }
   [].forEach.call(document.querySelectorAll(".tile"), function (t) { t.addEventListener("click", function () { show(t.getAttribute("data-t")); }); });
   $("set").addEventListener("click", function () { show("set"); });
   $("eil-x").addEventListener("click", function () { closeEil(); breaking(); });
