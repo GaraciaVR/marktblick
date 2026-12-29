@@ -8,25 +8,45 @@ on:
     paths: [quellen.json, sammeln.py, .github/workflows/news.yml]
 permissions:
   contents: write
-concurrency: news
+# Es läuft immer nur eine Sammlung. Ein Start nach Zeitplan wartet, bis sie fertig ist.
+# Ein Start von Hand oder durch geänderte Dateien löst sie sofort ab.
+concurrency:
+  group: news
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 jobs:
   news:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v7
-      - name: Feeds lesen
-        run: |
-          mkdir -p /tmp/aus
-          python3 sammeln.py /tmp/aus/news.json "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/news/news.json"
-      - name: Ergebnis im Zweig news ablegen
+      - name: Fünf Stunden lang alle zehn Minuten sammeln
         env:
           TOKEN: ${{ github.token }}
+          DAUER: 18000
+          PAUSE: 600
         run: |
-          cd /tmp/aus
-          git init -q -b news
-          git config user.name "news-sammler"
-          git config user.email "news-sammler@users.noreply.github.com"
-          git add news.json
-          git commit -qm "News"
-          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" news
+          aus=/tmp/aus; mkdir -p "$aus"; gut=0
+          alt="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/news/news.json"
+          ablegen() {
+            rm -rf "$aus/.git" &&
+            git -C "$aus" init -q -b news &&
+            git -C "$aus" config user.name "news-sammler" &&
+            git -C "$aus" config user.email "news-sammler@users.noreply.github.com" &&
+            git -C "$aus" add news.json &&
+            git -C "$aus" commit -qm "News" &&
+            git -C "$aus" push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" news
+          }
+          while :; do
+            start=$SECONDS
+            echo "== $(date -u '+%H:%M') UTC"
+            if timeout 300 python3 sammeln.py "$aus/news.json" "$alt" && ablegen; then
+              gut=$((gut + 1)); alt="file://$aus/news.json"
+            else
+              echo "Diese Runde hat nicht geklappt, die nächste versucht es wieder."
+            fi
+            rest=$((PAUSE - SECONDS + start))
+            if [ $((SECONDS + PAUSE)) -gt "$DAUER" ]; then break; fi
+            if [ "$rest" -gt 0 ]; then sleep "$rest"; fi
+          done
+          echo "$gut Runden gespeichert"
+          [ "$gut" -gt 0 ]
