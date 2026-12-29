@@ -1,14 +1,13 @@
 /* Liquidationskarte, Käufe und Verkäufe, Orderbuch. Öffnet sich über die Kachel „Terminmarkt“.
    Die Liquidationskarte ist eine Schätzung: Steigt die Zahl der offenen Kontrakte, nimmt das Modell an,
-   dass zu diesem Preis neue Longs und gleich viele Shorts entstanden sind, verteilt auf die Hebel in HEBEL. */
+   dass zu diesem Preis neue Longs und gleich viele Shorts entstanden sind, verteilt auf die Hebel. Kurzfristige Händler nutzen höhere Hebel, deshalb gibt es je Zeitraum eine eigene Annahme. */
 function MB_TIEF(h) {
   "use strict";
-  var HEBEL = h.cfg.hebel || [[5, 0.1], [10, 0.3], [25, 0.3], [50, 0.2], [100, 0.1]];   // [Hebel, Anteil]
   var RESERVE = 0.004;                      // Sicherheitsabstand der Börse, bevor sie schließt
   var RED = "#e8646a", GREEN = "#35b873", GOLD = "#e0a848", INK = "#eef0f2", SOFT = "#a3acb6", LINE = "#383e45", MIN = 60000;
   var SPAN = {
-    tag:   { name: "1 Tag",   per: "5m", n: 288, step: 5 * MIN,   w: 0.105, spot: "30m", spotN: 48, spotStep: 30 * MIN },
-    monat: { name: "30 Tage", per: "2h", n: 360, step: 120 * MIN, w: 0.215, spot: "1d",  spotN: 30, spotStep: 1440 * MIN }
+    tag:   { name: "1 Tag",   per: "5m", n: 288, step: 5 * MIN,   w: 0.06, fresh: 2 * MIN, lev: h.cfg.hebelTag || [[10, 0.1], [25, 0.35], [50, 0.3], [100, 0.25]], spot: "30m", spotN: 48, spotStep: 30 * MIN },
+    monat: { name: "30 Tage", per: "2h", n: 360, step: 120 * MIN, w: 0.215, fresh: 10 * MIN, lev: h.cfg.hebelMonat || [[5, 0.1], [10, 0.3], [25, 0.3], [50, 0.2], [100, 0.1]], spot: "1d",  spotN: 30, spotStep: 1440 * MIN }
   };
   var range = h.load("tiefzeit", "tag"), view = h.load("tiefbild", "balken"); if (!SPAN[range]) range = "tag";
   var box = null, C = { liq: {}, spot: {}, book: null }, timer, hover = {};
@@ -23,7 +22,7 @@ function MB_TIEF(h) {
   }
   function fetchAll() {
     if (!box || document.hidden) return; var s = SPAN[range], k = range;
-    get("liq", k, 5 * MIN, function (ok, bad) {
+    get("liq", k, s.fresh, function (ok, bad) {
       var F = "https://fapi.binance.com/";
       h.getJSON(F + "fapi/v1/klines?symbol=BTCUSDT&interval=" + s.per + "&limit=" + s.n, function (a) {
         h.getJSON(F + "futures/data/openInterestHist?symbol=BTCUSDT&period=" + s.per + "&limit=" + s.n, function (b) {
@@ -57,7 +56,7 @@ function MB_TIEF(h) {
       for (x = 0; x < N; x++) { var c = lo + (x + 0.5) * d; if (c >= low) L[x] = 0; if (c <= top) S[x] = 0; }   // vom Kurs erreicht: aufgelöst
       if (now && prev) {
         if (now < prev) for (x = 0; x < N; x++) { L[x] *= now / prev; S[x] *= now / prev; }                   // Positionen geschlossen
-        else HEBEL.forEach(function (z) {
+        else s.lev.forEach(function (z) {
           for (var j = 0; j < 5; j++) {                                                                     // Einstieg irgendwo in der Kerze
             var e = low + (top - low) * (j + 0.5) / 5, q = (now - prev) * z[1] / 5;
             add(L, e * (1 - 1 / z[0] + RESERVE), q); add(S, e * (1 + 1 / z[0] - RESERVE), q);
@@ -159,8 +158,14 @@ function MB_TIEF(h) {
     g.font = "600 13px Plex,-apple-system,sans-serif"; g.fillStyle = GOLD; g.fillText(price(m.p * f), W + 8, py); g.font = "13px Plex,-apple-system,sans-serif"; times(g, t0, t1, W, g.H - 8);
   }
   function times(g, t0, t1, W, y) {
-    g.textAlign = "center"; g.fillStyle = SOFT; var n = Math.max(3, Math.min(8, Math.floor(W / 110)));
-    for (var i = 0; i < n; i++) { var d = new Date(t0 + (t1 - t0) * (i + 0.5) / n); g.fillText(range === "tag" ? h.clock(d) : d.getDate() + "." + (d.getMonth() + 1) + ".", W * (i + 0.5) / n, y); }
+    g.textAlign = "center"; g.fillStyle = SOFT;
+    if (range === "tag") {                  // volle Stunden
+      var st = W < 420 ? 6 : W < 900 ? 4 : 3, a = new Date(t0); a.setMinutes(0, 0, 0);
+      for (a = a.getTime(); a <= t1; a += 60 * MIN) { var X = (a - t0) / (t1 - t0) * W; if (new Date(a).getHours() % st === 0 && X > 22 && X < W - 22) g.fillText(h.clock(a), X, y); }
+      return;
+    }
+    var n = Math.max(3, Math.min(8, Math.floor(W / 110)));
+    for (var i = 0; i < n; i++) { var d = new Date(t0 + (t1 - t0) * (i + 0.5) / n); g.fillText(d.getDate() + "." + (d.getMonth() + 1) + ".", W * (i + 0.5) / n, y); }
   }
 
   function drawSpot() {

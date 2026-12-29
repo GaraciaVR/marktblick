@@ -563,7 +563,7 @@
       deep.show($("p-b"));
       $("p-b").appendChild(el("h3", "", "So liest du die Karten"));
       para("Liquidationskarte: Wer mit Kredit auf steigende Kurse setzt (Long), wird zwangsweise verkauft, wenn der Kurs zu weit fällt. Wer auf fallende Kurse setzt (Short), muss zurückkaufen, wenn der Kurs zu weit steigt. Hohe Balken zeigen Preise, bei denen besonders viele solcher Positionen liegen könnten. Dort kann es ruckartig weitergehen.");
-      para("Das ist eine Schätzung und kein Kaufsignal. Börsen veröffentlichen die einzelnen Positionen nicht. Das Modell nutzt nur Binance, zählt Positionen, die im gewählten Zeitraum dazugekommen sind, und nimmt Hebel von 5 bis 100 an. Andere Seiten zeigen deshalb andere Zahlen.");
+      para("Das ist eine Schätzung und kein Kaufsignal. Börsen veröffentlichen die einzelnen Positionen nicht. Das Modell nutzt nur Binance, zählt Positionen, die im gewählten Zeitraum dazugekommen sind, und nimmt Hebel an: für 1 Tag 10 bis 100, für 30 Tage 5 bis 100. Andere Seiten zeigen deshalb andere Zahlen.");
       para("Käufe und Verkäufe: Jeder Handel hat beide Seiten. Grün zählt, was Käufer sofort zum Marktpreis gekauft haben, Rot, was Verkäufer sofort verkauft haben.");
       para("Wartende Aufträge: das aktuelle Orderbuch von Binance. Die Aufträge können jederzeit zurückgezogen werden, große Wände verschwinden oft wieder.");
       $("p-b").appendChild(el("h3", "", "Offene Wetten und Finanzierungsrate"));

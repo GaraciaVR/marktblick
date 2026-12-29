@@ -8,7 +8,9 @@ var MARKTBLICK = {
   startWaehrung: "eur",
   laufbandTempo: 45,          // Bildpunkte pro Sekunde, kleiner = langsamer
   newsTempo: 14,              // Nachrichten nach oben, Bildpunkte pro Sekunde
-  hebel: [[5, 0.1], [10, 0.3], [25, 0.3], [50, 0.2], [100, 0.1]],  // Annahme der Liquidationskarte: [Hebel, Anteil]
+// Annahmen der Liquidationskarte: [Hebel, Anteil]
+  hebelTag:   [[10, 0.1], [25, 0.35], [50, 0.3], [100, 0.25]],
+  hebelMonat: [[5, 0.1], [10, 0.3], [25, 0.3], [50, 0.2], [100, 0.1]],
   nachtVon: 22, nachtBis: 7,  // Startwerte, änderbar in den Einstellungen
   eilWoerter: ["hacks?", "hacker[ns]?", "gehackt", "exploits?", "SEC", "ETFs?", "Zinsentscheid", "Insolvenz"],
   ohneStrich: ["BTC"],        // steht in fast jeder Meldung, deshalb ohne goldenen Strich
